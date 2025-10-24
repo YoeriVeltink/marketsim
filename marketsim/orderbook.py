@@ -28,7 +28,7 @@ class OrderBook:
     def pop_bid_order(self) -> None:
         if not self.bids:
             return
-        _, best_bids = self.bids.peekitem(index=0)
+        _, best_bids = self.bids.peekitem(index=-1)
         best_bids.popleft()
         if not best_bids:
             self.bids.popitem(index=0)
@@ -42,7 +42,7 @@ class OrderBook:
     def get_best_bid_order(self) -> Optional[Order]:
         if not self.bids:
             return None
-        _, best_bids = self.bids.peekitem(index=0)
+        _, best_bids = self.bids.peekitem(index=-1)
         return best_bids[0] if best_bids else None
     
     def _insert(self, order: Order) -> None:
@@ -59,11 +59,17 @@ class OrderBook:
             else:
                 existing_orders_at_price.append(order)
 
+    def summarize(self) -> tuple[list[tuple[int,int]],list[tuple[int,int]]]:
+        bids = [(price, sum(o.size for o in orders)) for price, orders in reversed(self.bids.items())]
+        asks = [(price, sum(o.size for o in orders)) for price, orders in self.asks.items()]
+        return bids, asks
+    
     #Returns a list of filled (partial) orders, and the order object modified for remaining size
     #Taker gets the maker price
-    def match(self, order: Order, insert_remainder: bool) -> tuple[list[Trade], Order]:
+    def place_order(self, order: Order, insert_remainder: bool) -> tuple[list[Trade], Order]:
         filled: list[Trade] = list()
 
+        #Try to match first
         if order.side == OrderSide.BUY:
             best_ask = self.get_best_ask_order()                
 
