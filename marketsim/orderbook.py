@@ -59,10 +59,10 @@ class OrderBook:
             else:
                 existing_orders_at_price.append(order)
 
-    def summarize(self) -> tuple[list[tuple[int,int]],list[tuple[int,int]]]:
+    def summarize(self) -> tuple[tuple[tuple[int,int]],tuple[tuple[int,int]]]:
         bids = [(price, sum(o.size for o in orders)) for price, orders in reversed(self.bids.items())]
         asks = [(price, sum(o.size for o in orders)) for price, orders in self.asks.items()]
-        return bids, asks
+        return tuple(bids), tuple(asks)
     
     #Returns a list of filled (partial) orders, and the order object modified for remaining size
     #Taker gets the maker price
