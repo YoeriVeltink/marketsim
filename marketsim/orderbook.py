@@ -1,8 +1,9 @@
 from dataclasses import dataclass
 from typing import Optional
-from marketsim.order import Order, OrderSide
+from marketsim.order import Order, OrderSide, OrderType
 from sortedcontainers import SortedDict
 from collections import deque
+from collections import defaultdict
 
 @dataclass(frozen=True)
 class Trade:
@@ -64,9 +65,26 @@ class OrderBook:
         asks = [(price, sum(o.size for o in orders)) for price, orders in self.asks.items()]
         return tuple(bids), tuple(asks)
     
-    #Returns a list of filled (partial) orders, and the order object modified for remaining size
+    #maps trader.id to all trader's outstanding orders
+    def outstanding_orders_per_id(self) -> dict[str, tuple[Order]]:
+        id_to_orders = defaultdict(list)
+        for _, orders in reversed(self.bids.items()):
+            for o in orders:
+                id_to_orders[o.owner].append(o)
+
+        for _, orders in self.asks.items():
+            for o in orders:
+                id_to_orders[o.owner].append(o)
+
+        for id in id_to_orders.keys():
+            id_to_orders[id] = tuple(id_to_orders[id]) #might not be necessary, traders don't want to tamper with their own view
+        
+        return id_to_orders
+
+    
+    #Returns a list of filled (partial) orders as Trade
     #Taker gets the maker price
-    def place_order(self, order: Order, insert_remainder: bool) -> tuple[list[Trade], Order]:
+    def place_order(self, order: Order) -> list[Trade]:
         filled: list[Trade] = list()
 
         #Try to match first
@@ -135,7 +153,7 @@ class OrderBook:
                 best_bid = self.get_best_bid_order()
     
 
-        if insert_remainder and order.size > 0:
+        if order.type==OrderType.LIMIT and order.size > 0:
             self._insert(order)
 
-        return filled, order
+        return filled
