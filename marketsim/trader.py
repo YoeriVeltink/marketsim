@@ -1,23 +1,22 @@
 from abc import ABC, abstractmethod
+from dataclasses import dataclass
 import uuid
 from marketsim.order import Order
 
+@dataclass(frozen=True)
+class TraderStateSnapshot:
+    position: int
+    balance: float
+
 class Trader(ABC):
-    def __init__(self, name:str):
+    def __init__(self, name:str, starting_balance):
         self.name = name
-        self.position = 0
-        self.balance = 0
-        self.mid_price_history = []
         self.id = uuid.uuid4()
-
-    def _increment_position(self, increment: int):
-        self.position += increment
-
-    def _increment_balance(self, increment: int):
-        self.balance += increment
+        self.starting_balance = starting_balance
 
     @abstractmethod
     def run(self, 
             orderbook_state: tuple[list[tuple[int,int]], list[tuple[int,int]]], 
-            outstanding_orders: tuple[Order]) -> list[Order]:
+            outstanding_orders: tuple[Order],
+            trader_state: TraderStateSnapshot) -> list[Order]:
         pass
