@@ -30,9 +30,9 @@ class OrderBook:
         if not self.bids:
             return
         _, best_bids = self.bids.peekitem(index=-1)
-        best_bids.popleft()
+        best_bids.pop()
         if not best_bids:
-            self.bids.popitem(index=0)
+            self.bids.popitem(index=-1)
 
     def get_best_ask_order(self) -> Optional[Order]:
         if not self.asks:

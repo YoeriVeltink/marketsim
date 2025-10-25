@@ -23,11 +23,21 @@ class Engine:
         self.traders = traders
         self.id_to_trader_state: dict[str, TraderState] = {t.id: TraderState(t) for t in traders}
 
-    def simulate(self, steps: int):
+        #data
+        self.mid_history = []
+
+    def simulate(self, steps: int) -> list[int]:
         while self.time < steps:
             state = self.orderbook.summarize()
+            
+            if state[0] and state[1]: #at least one bid and ask exist
+                self.mid_history.append((state[0][0][0]+state[1][0][0])//2)
+            else:
+                self.mid_history.append(None)
             print(state)
-            print(self.orderbook.outstanding_orders_per_id())
+            # print(self.orderbook.outstanding_orders_per_id())
+            
+
             orders = []
             for trader in self.traders:
                 snapshot = TraderStateSnapshot(
@@ -39,6 +49,8 @@ class Engine:
                 orders += trader.run(state,
                                      self.orderbook.outstanding_orders_per_id()[trader.id],
                                      snapshot) #For now traders don't receive history
+                
+                print(trader.name, snapshot)
 
             filled = []
             for order in orders:
@@ -64,3 +76,4 @@ class Engine:
 
             self.time += 1
           
+        return self.mid_history
